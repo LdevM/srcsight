@@ -173,6 +173,9 @@ def scan(path: str | Path, options: ScanOptions | None = None) -> Project:
             for ref in re.findall(r'"([^"\s]+\.(?:m|c)?[jt]sx?)"', text):
                 if "://" not in ref and not ref.startswith("node_modules"):
                     extra_entries.setdefault(_norm(base / ref.lstrip("/")), f"named in {rel}")
+            paths = sorted(set(re.findall(r'"(/[A-Za-z0-9_\-./\[\]:{}]+)"', text)))
+            if paths:
+                project.config_paths[rel] = paths
         elif rel.endswith((".html", ".htm")):
             for src in re.findall(r"<script[^>]+src=[\"']([^\"']+)[\"']", text, re.I):
                 html_refs.append((rel, src))

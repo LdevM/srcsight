@@ -462,6 +462,8 @@ _PARAM = re.compile(r"^(\{.*\}|:.+|<.*>|\[.*\]|\*)$")
 INFRA_PATHS = {"/", "/health", "/healthz", "/healthcheck", "/ready", "/readyz", "/live", "/livez", "/ping",
                "/status", "/metrics", "/docs", "/redoc", "/openapi.json", "/swagger", "/favicon.ico", "/robots.txt"}
 
+EXTERNAL_SEGMENTS = {"cron", "crons", "webhook", "webhooks", "callback", "callbacks", "hooks", "jobs", "scheduled"}
+
 
 def _segments(path: str) -> list[str]:
     segs = [s for s in path.strip().split("/") if s]
@@ -499,12 +501,15 @@ def rule_uncalled_route(ctx: Context) -> Iterable[Finding]:
         return
     # paths written anywhere else (links, redirects, `new Request(url)`), per file
     refs = [(f.path, _segments(p)) for f in ctx.project.files for p in f.path_refs]
+    refs += [(src, _segments(p)) for src, paths in ctx.project.config_paths.items() for p in paths]
     for r in ctx.project.routes:
         norm = "/" + "/".join(_segments(r.path))
         if norm.rstrip("/") in INFRA_PATHS or norm in INFRA_PATHS:
             continue
         segs = _segments(r.path)
-        if not segs or route_called(segs, r.method, calls):
+        if not segs or EXTERNAL_SEGMENTS & {x.lower() for x in segs}:
+            continue  # schedulers and third parties call these, not the repository's clients
+        if route_called(segs, r.method, calls):
             continue
         if route_called(segs, "ANY", [("ANY", s) for path, s in refs if path != r.file and s]):
             continue

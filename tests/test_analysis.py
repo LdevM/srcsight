@@ -178,3 +178,14 @@ def test_ignores(make):
     fid = report.findings[0].id
     report = analyze(scan(root), ignore=[Ignore(ids=[fid])])
     assert {f.subject for f in report.findings} == {"legacy/x.py"}
+
+
+def test_cron_webhook_and_config_paths(make):
+    root = make({
+        "vercel.json": '{"crons": [{"path": "/api/report", "schedule": "0 5 * * *"}]}',
+        "api.py": "@app.get('/api/cron/cleanup')\ndef a(): pass\n@app.post('/api/webhooks/stripe')\ndef b(): pass\n"
+                  "@app.get('/api/report')\ndef c(): pass\n@app.get('/api/dead')\ndef d(): pass\n",
+        "web.ts": "fetch('/api/other');",
+    })
+    found = {f.subject for f in analyze(scan(root)).findings if f.rule == "uncalled-route"}
+    assert found == {"GET /api/dead"}

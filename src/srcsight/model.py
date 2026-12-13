@@ -108,6 +108,7 @@ class Project:
     env_read: list[EnvVar] = field(default_factory=list)  # os.getenv("X"), process.env.X...
     dependencies: list[Dependency] = field(default_factory=list)
     skipped: dict[str, int] = field(default_factory=dict)  # reason -> count of files not analyzed
+    config_paths: dict[str, list[str]] = field(default_factory=dict)  # URL paths in JSON config (vercel.json crons)
     commands: list[str] = field(default_factory=list)  # package.json scripts (they run binaries of dependencies)
     library: bool = False  # a published package (pyproject [project] / public package.json): its API is used from outside
 
@@ -143,4 +144,5 @@ class Project:
             skipped=dict(d.get("skipped", {})),
             library=bool(d.get("library", False)),
             commands=list(d.get("commands", [])),
+            config_paths={k: list(v) for k, v in d.get("config_paths", {}).items()},
         )
