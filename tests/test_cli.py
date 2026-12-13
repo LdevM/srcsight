@@ -22,13 +22,13 @@ def test_report_json_and_markdown(capsys, tmp_path):
     assert {"findings", "edges", "metrics", "scan"} <= set(data)
     md = tmp_path / "r.md"
     assert main(["report", str(DEMO), "-f", "markdown", "-o", str(md)]) == 0
-    assert "### Ports" in md.read_text()
+    assert "### Ports" in md.read_text(encoding="utf-8")
 
 
 def test_html(tmp_path, capsys):
     out = tmp_path / "page.html"
     assert main(["html", str(DEMO), "-o", str(out)]) == 0
-    html = out.read_text()
+    html = out.read_text(encoding="utf-8")
     assert "cytoscape" in html and "const DATA = {" in html and "__DATA__" not in html
     assert "</script" not in html.split("const DATA = ", 1)[1].split("\n", 1)[0]
 
@@ -60,7 +60,8 @@ def test_init_and_config_file(make, capsys):
     with pytest.raises(SystemExit):
         main(["init", str(root)])
     (root / "srcsight.toml").write_text(
-        'exclude = ["legacy"]\nfail_on = "low"\n[[ignore]]\nrule = "orphan-file"\nfiles = ["nothing/*"]\n')
+        'exclude = ["legacy"]\nfail_on = "low"\n[[ignore]]\nrule = "orphan-file"\nfiles = ["nothing/*"]\n',
+        encoding="utf-8")
     assert main(["report", str(root)]) == 1  # old.py is an orphan (low) and fail_on = "low"
     out = capsys.readouterr().out
     assert "old.py" in out and "legacy" not in out

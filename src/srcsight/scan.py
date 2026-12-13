@@ -73,7 +73,7 @@ def list_files(root: Path, exclude: list[str]) -> list[str]:
     files: list[str] | None = None
     try:
         r = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
         if r.returncode == 0:
             files = [f for f in r.stdout.split("\0") if f]
     except (OSError, subprocess.TimeoutExpired):
