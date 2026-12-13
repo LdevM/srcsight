@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --bg: #0d1117; --panel: #151b23; --panel-2: #1c232d; --border: #2a3340;
+  --text: #e6edf3; --muted: #8b98a8; --faint: #5d6b7c;
+  --accent: #58a6ff; --high: #f85149; --medium: #f0883e; --low: #d29922; --info: #8b98a8; --ok: #3fb950;
+  --dep: #f0883e; --uses: #58a6ff;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 0 4px; border-radius: 4px; word-break: break-all; }
+#app { display: grid; grid-template-columns: 380px 1fr; height: 100vh; }
+#sidebar { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+#main { position: relative; min-width: 0; }
+#cy { position: absolute; inset: 0; }
+
+.brand { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.brand h1 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.brand .sub { color: var(--muted); margin-top: 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+.stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .k { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.stat.warn .v { color: var(--high); }
+
+.tabs { display: flex; gap: 2px; padding: 10px 14px 0; border-bottom: 1px solid var(--border); }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px 8px; color: var(--muted); cursor: pointer; }
+.tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.tab .n { background: var(--panel-2); border-radius: 10px; padding: 0 6px; margin-left: 3px; font-size: 11px; }
+.pane { display: none; flex-direction: column; min-height: 0; flex: 1; }
+.pane.active { display: flex; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 18px 4px; align-items: center; }
+.chips .lbl { color: var(--faint); font-size: 11px; width: 74px; }
+.chip { border: 1px solid var(--border); background: var(--panel-2); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.chip.off { opacity: .35; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.high { background: var(--high); } .dot.medium { background: var(--medium); }
+.dot.low { background: var(--low); } .dot.info { background: var(--info); }
+.list { overflow-y: auto; flex: 1; min-height: 0; padding: 6px 10px 16px; }
+.cat { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 8px 4px; font-weight: 600; }
+details.grp > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+details.grp > summary::-webkit-details-marker { display: none; }
+details.grp > summary::before { content: "▸"; color: var(--faint); font-size: 10px; width: 8px; flex: none; }
+details.grp[open] > summary::before { content: "▾"; }
+details.grp > summary:hover { background: var(--panel-2); }
+details.grp > summary .n { color: var(--faint); font-weight: 400; font-size: 12px; margin-left: auto; }
+.item { padding: 7px 10px 7px 26px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.item:hover { background: var(--panel-2); }
+.item.active { background: var(--panel-2); border-color: var(--border); }
+.item .t { display: flex; gap: 8px; align-items: baseline; }
+.item .t .dot { transform: translateY(-1px); }
+.item .meta { color: var(--muted); font-size: 11px; margin-left: 16px; }
+.conf { font-size: 10px; color: var(--faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+.empty { color: var(--muted); padding: 24px 10px; text-align: center; }
+.note { color: var(--faint); font-size: 12px; padding: 8px 10px; }
+.row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.row:hover { background: var(--panel-2); }
+.row .p { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.row .b { color: var(--muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.search { margin: 10px 18px 4px; }
+input[type=search] { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; outline: none; }
+input[type=search]:focus { border-color: var(--accent); }
+.method { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); min-width: 52px; text-align: center; display: inline-block; }
+.status-ok { color: var(--ok); font-size: 11px; } .status-no { color: var(--low); font-size: 11px; } .status-unk { color: var(--faint); font-size: 11px; }
+table.ports { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.ports td, table.ports th { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+table.ports th { color: var(--faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+table.ports tr.warn td:first-child { color: var(--medium); font-weight: 600; }
+table.ports tr.bad td:first-child { color: var(--high); font-weight: 600; }
+
+#toolbar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; z-index: 5; pointer-events: none; flex-wrap: wrap; }
+#toolbar > * { pointer-events: auto; }
+.tb-group { display: flex; align-items: center; gap: 2px; background: rgba(21,27,35,.92); border: 1px solid var(--border); border-radius: 10px; padding: 3px; backdrop-filter: blur(6px); }
+.tb-btn { background: none; border: 0; border-radius: 7px; padding: 5px 10px; cursor: pointer; color: var(--muted); white-space: nowrap; }
+.tb-btn:hover { color: var(--text); background: var(--panel-2); }
+.tb-btn.on { color: var(--text); background: var(--panel-2); }
+#q { width: 230px; border: 0; background: none; padding: 5px 8px; outline: none; }
+.tb-group select { background: none; border: 0; padding: 5px 6px; color: var(--text); cursor: pointer; }
+.tb-group select option { background: var(--panel); }
+#legend { position: absolute; left: 12px; bottom: 12px; background: rgba(21,27,35,.92); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; gap: 14px; color: var(--muted); font-size: 12px; z-index: 5; flex-wrap: wrap; max-width: calc(100% - 460px); }
+#legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+#details { position: absolute; top: 60px; right: 12px; bottom: 12px; width: 420px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; z-index: 6; display: none; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+#details.open { display: flex; }
+#details header { padding: 14px 40px 10px 16px; border-bottom: 1px solid var(--border); }
+#details header .name { font-size: 15px; font-weight: 600; font-family: var(--mono); word-break: break-all; }
+#details header .sub { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+#details .close { position: absolute; top: 10px; right: 10px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 8px; border-radius: 6px; }
+#details .close:hover { background: var(--panel-2); color: var(--text); }
+#details .body { overflow-y: auto; padding: 4px 16px 16px; }
+#details h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; font-weight: 600; display: flex; justify-content: space-between; }
+.blast { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+.blast .big { font-size: 22px; font-weight: 700; color: var(--dep); }
+.blast .bar { height: 6px; border-radius: 3px; background: var(--bg); margin: 8px 0 4px; overflow: hidden; }
+.blast .bar > div { height: 100%; background: var(--dep); }
+.finding { border: 1px solid var(--border); border-left: 3px solid var(--info); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: var(--panel-2); }
+.finding.high { border-left-color: var(--high); } .finding.medium { border-left-color: var(--medium); } .finding.low { border-left-color: var(--low); }
+.finding .ft { font-weight: 600; margin-bottom: 4px; }
+.finding .fd { color: var(--muted); }
+.finding .fs { margin-top: 6px; }
+.finding .fid { color: var(--faint); font-size: 11px; margin-top: 6px; font-family: var(--mono); }
+.link { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-family: var(--mono); font-size: 12px; }
+.link:hover { background: var(--panel-2); }
+.link .via { color: var(--faint); font-size: 11px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.tag { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); margin: 2px 2px 0 0; font-family: var(--mono); }
+.tag.dead { color: var(--low); border-color: #4a3b10; text-decoration: line-through; }
+.tag.broken { color: var(--high); border-color: #5a1f1d; }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <h1><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5M15.5 7.5 13 15.5M9 6h6"/></svg>srcsight</h1>
+      <div class="sub" id="project"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="findings">Findings<span class="n" id="n-findings"></span></button>
+      <button class="tab" data-tab="files">Files<span class="n" id="n-files"></span></button>
+      <button class="tab" data-tab="routes">Routes<span class="n" id="n-routes"></span></button>
+      <button class="tab" data-tab="ports">Ports<span class="n" id="n-ports"></span></button>
+    </div>
+    <div class="pane active" id="pane-findings">
+      <div class="chips" id="sev-chips"><span class="lbl">Severity</span></div>
+      <div class="chips" id="conf-chips"><span class="lbl">Confidence</span></div>
+      <div class="list" id="findings"></div>
+    </div>
+    <div class="pane" id="pane-files">
+      <div class="search"><input type="search" id="file-q" placeholder="Filter files…"></div>
+      <div class="chips"><span class="lbl">Sort by</span>
+        <span class="chip" data-sort="blast">blast radius</span><span class="chip off" data-sort="fan_in">imported by</span><span class="chip off" data-sort="lines">lines</span><span class="chip off" data-sort="id">name</span></div>
+      <div class="list" id="files"></div>
+    </div>
+    <div class="pane" id="pane-routes"><div class="list" id="routes"></div></div>
+    <div class="pane" id="pane-ports"><div class="list" id="ports"></div></div>
+  </aside>
+  <main id="main">
+    <div id="cy"></div>
+    <div id="toolbar">
+      <div class="tb-group"><input id="q" type="search" placeholder="Find a file…  ( / )" list="all-files"><datalist id="all-files"></datalist></div>
+      <div class="tb-group">
+        <button class="tb-btn on" id="t-folders" title="Draw folders around their files">Folders</button>
+        <button class="tb-btn" id="t-tests" title="Show tests, stories and other entry points that only consume code">Tests</button>
+        <button class="tb-btn" id="t-external" title="Show files with no imports in or out">Isolated</button>
+      </div>
+      <div class="tb-group">
+        <select id="color-by" title="Color files by"><option value="area">Color: area</option><option value="language">Color: language</option><option value="blast">Color: blast radius</option></select>
+        <select id="layout" title="Layout"><option value="fcose">Layout: organic</option><option value="concentric">Layout: by blast radius</option><option value="breadthfirst">Layout: layers</option></select>
+        <button class="tb-btn" id="fit" title="Fit to screen">Fit</button>
+      </div>
+    </div>
+    <div id="legend"></div>
+    <section id="details"><button class="close" id="close" aria-label="Close">×</button><header id="d-head"></header><div class="body" id="d-body"></div></section>
+  </main>
+</div>
+<script>/*__VENDOR__*/</script>
+<script>
+const DATA = __DATA__;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const SEV = ["high", "medium", "low", "info"], CONF = ["high", "medium", "low"];
+const CATS = ["references", "dead code", "APIs", "ports"];
+const PALETTE = ["#2f81f7", "#a371f7", "#3fb950", "#db61a2", "#e3b341", "#39c5cf", "#f0883e", "#8b98a8", "#ff7b72", "#7ee787"];
+const LANG = { python: "#3572A5", javascript: "#e3b341", typescript: "#2f81f7" };
+const byId = Object.fromEntries(DATA.nodes.map(n => [n.id, n]));
+const total = DATA.nodes.length;
+const state = { sev: new Set(SEV), conf: new Set(CONF), selected: null, finding: null, sort: "blast" };
+
+// ---------- graph structures
+const inE = {}, outE = {};
+for (const e of DATA.edges) { (inE[e.target] ||= []).push(e); (outE[e.source] ||= []).push(e); }
+function dependents(id) {
+  const dist = { [id]: 0 }, q = [id];
+  while (q.length) { const c = q.shift(); for (const e of inE[c] || []) { if (e.kind === "type") continue; if (!(e.source in dist)) { dist[e.source] = dist[c] + 1; q.push(e.source); } } }
+  delete dist[id]; return dist;
+}
+const area = id => { const p = id.split("/"); if (p.length <= 1) return "(root)"; if (["src", "lib", "app", "packages", "apps"].includes(p[0]) && p.length > 2) return p[0] + "/" + p[1]; return p[0]; };
+const areas = [...new Set(DATA.nodes.map(n => area(n.id)))].sort();
+const areaColor = a => PALETTE[areas.indexOf(a) % PALETTE.length];
+const maxBlast = Math.max(1, ...DATA.nodes.map(n => n.blast));
+const worst = n => { let w = null; for (const i of n.findings) { const f = DATA.findings[i]; if (f.file !== n.id && f.rule !== "circular-import") continue; if (w === null || SEV.indexOf(f.severity) < SEV.indexOf(w)) w = f.severity; } return w; };
+const isTestish = n => n.entry && /test|stor|fixture|mock|cypress|e2e|playwright|benchmark|example|docs/.test(n.entry + n.id);
+const dead = new Set(DATA.findings.filter(f => f.rule === "orphan-file").map(f => f.file));
+const cycleEdges = new Set();
+for (const f of DATA.findings.filter(f => f.rule === "circular-import")) { const s = new Set(f.files); for (const e of DATA.edges) if (s.has(e.source) && s.has(e.target)) cycleEdges.add(e.source + "→" + e.target); }
+
+// ---------- header
+$("#project").textContent = DATA.project + " · srcsight " + DATA.version;
+const c = DATA.summary.counts;
+$("#stats").innerHTML = [["files", DATA.summary.files], ["imports", DATA.summary.edges], ["high", c.high, c.high > 0], ["findings", DATA.findings.length]]
+  .map(([k, v, w]) => `<div class="stat ${w ? "warn" : ""}"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+$("#n-findings").textContent = DATA.findings.length; $("#n-files").textContent = total;
+$("#n-routes").textContent = DATA.routes.length; $("#n-ports").textContent = DATA.ports.length;
+$("#all-files").innerHTML = DATA.nodes.map(n => `<option value="${esc(n.id)}">`).join("");
+
+// ---------- cytoscape
+function elements() {
+  const showTests = $("#t-tests").classList.contains("on"), showIso = $("#t-external").classList.contains("on");
+  const folders = $("#t-folders").classList.contains("on");
+  const nodes = DATA.nodes.filter(n => (showTests || !isTestish(n)) && (showIso || n.fan_in + n.fan_out > 0 || n.findings.length));
+  const keep = new Set(nodes.map(n => n.id)), els = [], dirs = new Set();
+  for (const n of nodes) {
+    let parent;
+    if (folders) { const parts = n.id.split("/"); parts.pop(); let acc = ""; for (const p of parts) { const prev = acc; acc = acc ? acc + "/" + p : p; if (!dirs.has(acc)) { dirs.add(acc); els.push({ data: { id: "dir:" + acc, label: p + "/", parent: prev ? "dir:" + prev : undefined, dir: 1 } }); } } parent = parts.length ? "dir:" + parts.join("/") : undefined; }
+    els.push({ data: { id: n.id, label: n.id.split("/").pop(), parent, size: 16 + Math.sqrt(n.blast) * 7, worst: worst(n) || "", dead: dead.has(n.id) ? 1 : 0, entry: n.entry ? 1 : 0 } });
+  }
+  for (const e of DATA.edges) if (keep.has(e.source) && keep.has(e.target))
+    els.push({ data: { id: e.source + "→" + e.target, source: e.source, target: e.target, kind: e.kind, cycle: cycleEdges.has(e.source + "→" + e.target) ? 1 : 0 } });
+  // drop folders with a single child folder and nothing else: keeps the nesting readable
+  return els;
+}
+function nodeColor(n) {
+  const d = byId[n.id()]; if (!d) return "#444";
+  const by = $("#color-by").value;
+  if (by === "language") return LANG[d.language] || "#8b98a8";
+  if (by === "blast") { const t = Math.sqrt(d.blast / maxBlast); return `rgb(${Math.round(47 + t * 193)},${Math.round(129 - t * 50)},${Math.round(247 - t * 185)})`; }
+  return areaColor(area(d.id));
+}
+let cy;
+function draw() {
+  if (cy) cy.destroy();
+  cy = cytoscape({
+    container: $("#cy"), elements: elements(), minZoom: 0.05, maxZoom: 4,
+    style: [
+      { selector: "node", style: { "background-color": nodeColor, label: "data(label)", color: "#c9d4df", "font-size": 10, "text-valign": "bottom", "text-margin-y": 4, "border-width": 2, "border-color": "#0d1117", "text-outline-color": "#0d1117", "text-outline-width": 2, "min-zoomed-font-size": 7 } },
+      { selector: "node[size]", style: { width: "data(size)", height: "data(size)" } },
+      { selector: "node[?entry]", style: { shape: "round-diamond" } },
+      { selector: "node[worst = 'high']", style: { "border-color": "#f85149", "border-width": 3 } },
+      { selector: "node[worst = 'medium']", style: { "border-color": "#f0883e", "border-width": 3 } },
+      { selector: "node[?dead]", style: { "border-style": "dashed", "border-color": "#d29922", "border-width": 3, opacity: .8 } },
+      { selector: "node[?dir]", style: { "background-color": "#151b23", "background-opacity": .55, "border-width": 1, "border-color": "#2a3340", label: "data(label)", "text-valign": "top", "text-halign": "center", "text-margin-y": -4, color: "#5d6b7c", "font-size": 11, shape: "round-rectangle", padding: 14 } },
+      { selector: "edge", style: { width: 1.2, "line-color": "#3a4655", "target-arrow-color": "#3a4655", "target-arrow-shape": "triangle", "arrow-scale": .8, "curve-style": "bezier", opacity: .75 } },
+      { selector: "edge[kind = 'type']", style: { "line-style": "dotted" } },
+      { selector: "edge[kind = 'dynamic'], edge[kind = 'lazy'], edge[kind = 'optional']", style: { "line-style": "dashed" } },
+      { selector: "edge[?cycle]", style: { "line-color": "#f85149", "target-arrow-color": "#f85149", width: 2 } },
+      { selector: ".faded", style: { opacity: .12 } },
+      { selector: "node.sel", style: { "border-color": "#ffffff", "border-width": 4, "z-index": 10 } },
+      { selector: "node.dep", style: { "border-color": "#f0883e", "border-width": 4 } },
+      { selector: "node.dep2", style: { "border-color": "#f0883e", "border-width": 2, "border-opacity": .7 } },
+      { selector: "node.uses", style: { "border-color": "#58a6ff", "border-width": 4 } },
+      { selector: "edge.dep", style: { "line-color": "#f0883e", "target-arrow-color": "#f0883e", width: 2.2, opacity: 1 } },
+      { selector: "edge.uses", style: { "line-color": "#58a6ff", "target-arrow-color": "#58a6ff", width: 2.2, opacity: 1 } },
+      { selector: "node.hit", style: { "border-color": "#ffffff", "border-width": 4 } },
+    ],
+  });
+  cy.on("tap", "node", ev => { if (!ev.target.data("dir")) select(ev.target.id()); });
+  cy.on("tap", ev => { if (ev.target === cy) clearSelection(); });
+  runLayout();
+  if (state.selected) highlight(state.selected);
+}
+function runLayout() {
+  const name = $("#layout").value, n = cy.nodes().length;
+  const opts = name === "fcose" ? { name: "fcose", quality: n > 600 ? "draft" : "default", animate: false, randomize: true, nodeRepulsion: 6500, idealEdgeLength: 70, nestingFactor: .6, gravity: .3, packComponents: true, nodeSeparation: 60 }
+    : name === "concentric" ? { name: "concentric", concentric: x => (byId[x.id()] || { blast: 0 }).blast, levelWidth: () => Math.max(1, maxBlast / 6), minNodeSpacing: 18, animate: false }
+    : { name: "breadthfirst", directed: true, spacingFactor: 1.1, animate: false };
+  if (name !== "fcose" && $("#t-folders").classList.contains("on")) { $("#t-folders").classList.remove("on"); draw(); return; }
+  cy.layout(opts).run(); cy.fit(undefined, 40);
+}
+
+// ---------- selection & impact
+function highlight(id) {
+  cy.elements().removeClass("faded sel dep dep2 uses hit");
+  const node = cy.getElementById(id); if (!node.length) return;
+  const dist = dependents(id), deps = new Set((outE[id] || []).map(e => e.target));
+  cy.elements().filter(el => !el.data("dir")).addClass("faded");
+  node.removeClass("faded").addClass("sel");
+  for (const [p, d] of Object.entries(dist)) cy.getElementById(p).removeClass("faded").addClass(d === 1 ? "dep" : "dep2");
+  for (const p of deps) cy.getElementById(p).removeClass("faded").addClass("uses");
+  cy.edges().forEach(e => {
+    const s = e.data("source"), t = e.data("target");
+    if (t === id || ((s in dist) && ((t in dist) || t === id))) e.removeClass("faded").addClass("dep");
+    else if (s === id) e.removeClass("faded").addClass("uses");
+  });
+}
+function highlightFiles(files) {
+  cy.elements().removeClass("faded sel dep dep2 uses hit");
+  const set = new Set(files);
+  cy.elements().filter(el => !el.data("dir")).addClass("faded");
+  cy.nodes().filter(n => set.has(n.id())).removeClass("faded").addClass("hit");
+  cy.edges().filter(e => set.has(e.data("source")) && set.has(e.data("target"))).removeClass("faded");
+}
+function clearSelection() {
+  state.selected = null; state.finding = null;
+  cy.elements().removeClass("faded sel dep dep2 uses hit");
+  $("#details").classList.remove("open");
+  document.querySelectorAll(".item.active").forEach(e => e.classList.remove("active"));
+  history.replaceState(null, "", location.pathname + location.search);
+}
+function select(id, focus = false) {
+  const n = byId[id]; if (!n) return;
+  state.selected = id;
+  if (cy.getElementById(id).length === 0) { // hidden by a toggle: show everything
+    $("#t-tests").classList.add("on"); $("#t-external").classList.add("on"); draw();
+  }
+  highlight(id);
+  if (focus) cy.animate({ center: { eles: cy.getElementById(id) }, zoom: Math.max(cy.zoom(), 1) }, { duration: 250 });
+  renderDetails(n);
+  history.replaceState(null, "", "#file=" + encodeURIComponent(id));
+}
+const fileLink = (p, via = "") => `<div class="link" data-file="${esc(p)}"><span>${esc(p)}</span><span class="via">${esc(via)}</span></div>`;
+function findingCard(f) {
+  return `<div class="finding ${f.severity}"><div class="ft">${md(f.title)}</div><div class="fd">${md(f.detail)}</div>`
+    + (f.suggestion ? `<div class="fs">→ ${md(f.suggestion)}</div>` : "")
+    + `<div class="fid">${esc(f.rule)} · ${f.confidence} confidence · id ${esc(f.id)}${f.line ? " · line " + f.line : ""}</div></div>`;
+}
+function renderDetails(n) {
+  const dist = dependents(n.id), cnt = Object.keys(dist).length, direct = Object.values(dist).filter(d => d === 1).length;
+  $("#d-head").innerHTML = `<div class="name">${esc(n.id)}</div><div class="sub"><span>${esc(n.language)}</span><span>${n.lines} lines</span>`
+    + (n.entry ? `<span>entry point: ${esc(n.entry)}</span>` : "") + (n.error ? `<span style="color:var(--high)">${esc(n.error)}</span>` : "") + `</div>`;
+  const imports = (outE[n.id] || []).map(e => fileLink(e.target, e.names.filter(x => !x.startsWith("<")).join(", ") + (e.kind !== "static" ? ` (${e.kind})` : "")));
+  const by = Object.entries(dist).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+  const dependentsHtml = by.slice(0, 200).map(([p, d]) => fileLink(p, d === 1 ? "imports it" : `${d} steps away`)).join("");
+  const own = n.findings.map(i => DATA.findings[i]);
+  $("#d-body").innerHTML =
+    `<div class="blast"><div class="muted">Blast radius: changing this file can affect</div><div class="big">${cnt} file${cnt === 1 ? "" : "s"}</div>`
+    + `<div class="bar"><div style="width:${(cnt / Math.max(1, total - 1) * 100).toFixed(1)}%"></div></div>`
+    + `<div class="muted">${direct} import it directly · ${cnt - direct} through other files · ${Math.round(cnt / Math.max(1, total - 1) * 100)}% of the project</div></div>`
+    + (own.length ? `<h3>Findings <span>${own.length}</span></h3>` + own.map(findingCard).join("") : "")
+    + `<h3>Affected by a change <span>${cnt}</span></h3>` + (dependentsHtml || `<div class="note">Nothing in the project imports this file.</div>`)
+    + `<h3>Imports <span>${n.fan_out}</span></h3>` + (imports.join("") || `<div class="note">No imports of project files.</div>`)
+    + (n.broken.length ? `<h3>Broken imports</h3>` + n.broken.map(b => `<span class="tag broken">${esc(b)}</span>`).join("") : "")
+    + (n.packages.length ? `<h3>External packages <span>${n.packages.length}</span></h3>` + n.packages.map(p => `<span class="tag">${esc(p)}</span>`).join("") : "")
+    + (n.exports.length ? `<h3>Defines / exports <span>${n.exports.length}</span></h3>` + n.exports.map(s => `<span class="tag ${s.unused ? "dead" : ""}" title="${esc(s.kind)}, line ${s.line}${s.unused ? " · never used" : ""}">${esc(s.name)}</span>`).join("") : "");
+  $("#details").classList.add("open");
+}
+$("#close").onclick = clearSelection;
+$("#details").addEventListener("click", ev => { const l = ev.target.closest("[data-file]"); if (l) select(l.dataset.file, true); });
+
+// ---------- findings list
+function chips(el, values, set, render) {
+  for (const v of values) {
+    const counts = DATA.findings.filter(f => (el.id === "sev-chips" ? f.severity : f.confidence) === v).length;
+    const ch = document.createElement("span");
+    ch.className = "chip"; ch.innerHTML = (el.id === "sev-chips" ? `<span class="dot ${v}"></span>` : "") + `${v} <span class="muted">${counts}</span>`;
+    ch.onclick = () => { set.has(v) ? set.delete(v) : set.add(v); ch.classList.toggle("off", !set.has(v)); render(); };
+    el.appendChild(ch);
+  }
+}
+function renderFindings() {
+  const list = DATA.findings.map((f, i) => ({ ...f, i })).filter(f => state.sev.has(f.severity) && state.conf.has(f.confidence));
+  let html = "";
+  for (const cat of CATS) {
+    const items = list.filter(f => f.category === cat); if (!items.length) continue;
+    html += `<div class="cat">${esc(cat)}</div>`;
+    const rules = [...new Set(items.map(f => f.rule))];
+    for (const r of rules) {
+      const group = items.filter(f => f.rule === r);
+      const open = group.length <= 6 || SEV.indexOf(group[0].severity) <= 1;
+      html += `<details class="grp" ${open ? "open" : ""}><summary><span class="dot ${group[0].severity}"></span>${esc(DATA.rules[r].heading)}<span class="n">${group.length}</span></summary>`
+        + group.map(f => `<div class="item" data-i="${f.i}"><div class="t"><span class="dot ${f.severity}"></span><span>${md(f.title)}${f.confidence !== "high" ? `<span class="conf">${f.confidence} conf.</span>` : ""}</span></div></div>`).join("")
+        + `</details>`;
+    }
+  }
+  if (!html) html = DATA.findings.length ? `<div class="empty">No findings match the filters.</div>` : `<div class="empty">No findings. 🎉</div>`;
+  const notes = Object.entries(DATA.not_checked).map(([r, why]) => `<div class="note">Not checked · <b>${esc(r)}</b>: ${esc(why)}</div>`).join("");
+  $("#findings").innerHTML = html + (DATA.ignored ? `<div class="note">${DATA.ignored} finding(s) ignored by configuration.</div>` : "") + notes;
+}
+$("#findings").addEventListener("click", ev => {
+  const it = ev.target.closest(".item"); if (!it) return;
+  const f = DATA.findings[+it.dataset.i];
+  document.querySelectorAll(".item.active").forEach(e => e.classList.remove("active")); it.classList.add("active");
+  const main = f.file && byId[f.file] ? f.file : (f.files || []).find(p => byId[p]);
+  if (main) {
+    select(main, true);
+    if ((f.files || []).length > 1) highlightFiles(f.files);
+  } else {
+    if (state.selected) clearSelection();
+    $("#d-head").innerHTML = `<div class="name">${esc(f.file || f.subject || f.rule)}</div><div class="sub"><span>${esc(DATA.rules[f.rule].heading)}</span></div>`;
+    $("#d-body").innerHTML = "<div style='height:12px'></div>" + findingCard(f);
+    $("#details").classList.add("open");
+  }
+});
+
+// ---------- files list
+function renderFiles() {
+  const q = $("#file-q").value.toLowerCase(), key = state.sort;
+  const rows = DATA.nodes.filter(n => n.id.toLowerCase().includes(q))
+    .sort((a, b) => key === "id" ? a.id.localeCompare(b.id) : b[key] - a[key] || a.id.localeCompare(b.id));
+  $("#files").innerHTML = rows.map(n => `<div class="row" data-file="${esc(n.id)}"><span class="p">‎${esc(n.id)}</span><span class="b">${key === "lines" ? n.lines + " lines" : key === "fan_in" ? n.fan_in + " importers" : n.blast + " affected"}</span></div>`).join("") || `<div class="empty">No files.</div>`;
+}
+$("#file-q").oninput = renderFiles;
+document.querySelectorAll("[data-sort]").forEach(ch => ch.onclick = () => { state.sort = ch.dataset.sort; document.querySelectorAll("[data-sort]").forEach(x => x.classList.toggle("off", x !== ch)); renderFiles(); });
+$("#files").addEventListener("click", ev => { const r = ev.target.closest("[data-file]"); if (r) select(r.dataset.file, true); });
+
+// ---------- routes
+function renderRoutes() {
+  if (!DATA.routes.length) { $("#routes").innerHTML = `<div class="empty">No API routes found.<br><span class="muted">Flask, FastAPI, Django, Express and Next.js routes are detected.</span></div>`; return; }
+  const head = DATA.has_clients ? "" : `<div class="note">No client code (fetch, axios, requests…) in this repository, so srcsight can't tell which routes are called.</div>`;
+  $("#routes").innerHTML = head + DATA.routes.map(r => {
+    const st = !DATA.has_clients ? `<span class="status-unk">unknown</span>` : r.called ? `<span class="status-ok">called</span>` : `<span class="status-no">never called</span>`;
+    return `<div class="row" data-file="${esc(r.file)}"><span><span class="method">${esc(r.method)}</span> <code>${esc(r.path)}</code><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.file)}:${r.line} · ${esc(r.framework)}</div></span>${st}</div>`;
+  }).join("");
+}
+$("#routes").addEventListener("click", ev => { const r = ev.target.closest("[data-file]"); if (r && byId[r.dataset.file]) select(r.dataset.file, true); });
+
+// ---------- ports
+function renderPorts() {
+  if (!DATA.ports.length) { $("#ports").innerHTML = `<div class="empty">No ports found.<br><span class="muted">Compose files, Dockerfiles, Kubernetes manifests, .env and code are read.</span></div>`; return; }
+  const flagged = {};
+  for (const f of DATA.findings) if (f.category === "ports") flagged[f.file + ":" + f.line] = f.severity;
+  const src = { compose: "Compose", dockerfile: "Dockerfile", k8s: "Kubernetes", code: "code", env: ".env" };
+  const rows = [...DATA.ports].sort((a, b) => (a.host ?? a.number) - (b.host ?? b.number));
+  $("#ports").innerHTML = `<table class="ports"><tr><th>Port</th><th>Where</th><th>Details</th></tr>` + rows.map(p => {
+    const sev = flagged[p.file + ":" + p.line], cls = sev === "high" ? "bad" : sev ? "warn" : "";
+    const port = p.host != null && p.host !== p.number ? `${p.host}→${p.number}` : p.number;
+    const bind = p.source === "compose" && p.host != null ? (p.bind ? ` · bound to ${esc(p.bind)}` : " · all interfaces") : "";
+    return `<tr class="${cls}"><td>${port}</td><td>${src[p.source] || esc(p.source)}${p.service ? `<div class="muted">${esc(p.service)}</div>` : ""}</td><td><code>${esc(p.note)}</code><div class="muted">${esc(p.file)}${p.line ? ":" + p.line : ""}${esc(p.image ? " · " + p.image : "")}${bind}</div></td></tr>`;
+  }).join("") + `</table>`;
+}
+
+// ---------- legend & toolbar
+function renderLegend() {
+  const by = $("#color-by").value;
+  let html = "";
+  if (by === "area") html = areas.slice(0, 8).map(a => `<span><i class="sw" style="background:${areaColor(a)}"></i>${esc(a)}</span>`).join("");
+  else if (by === "language") html = Object.entries(LANG).map(([l, col]) => `<span><i class="sw" style="background:${col}"></i>${l}</span>`).join("");
+  else html = `<span><i class="sw" style="background:#2f81f7"></i>few dependents</span><span><i class="sw" style="background:#f04f3e"></i>many</span>`;
+  html += `<span>◆ entry point</span><span><i class="sw" style="border:2px dashed var(--low)"></i>unused</span><span><i class="sw" style="border:2px solid var(--dep)"></i>affected</span><span><i class="sw" style="border:2px solid var(--uses)"></i>imported</span><span style="color:#f85149">— loop</span>`;
+  $("#legend").innerHTML = html;
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + t.dataset.tab));
+});
+for (const id of ["#t-folders", "#t-tests", "#t-external"]) $(id).onclick = () => { $(id).classList.toggle("on"); draw(); };
+$("#color-by").onchange = () => { cy.style().selector("node").style("background-color", nodeColor).update(); renderLegend(); };
+$("#layout").onchange = runLayout;
+$("#fit").onclick = () => cy.fit(undefined, 40);
+$("#q").addEventListener("change", ev => { if (byId[ev.target.value]) select(ev.target.value, true); });
+$("#q").addEventListener("keydown", ev => { if (ev.key === "Enter") { const v = ev.target.value.toLowerCase(); const hit = DATA.nodes.find(n => n.id.toLowerCase() === v) || DATA.nodes.find(n => n.id.toLowerCase().includes(v)); if (hit) select(hit.id, true); } });
+document.addEventListener("keydown", ev => {
+  if (ev.key === "/" && document.activeElement.tagName !== "INPUT") { ev.preventDefault(); $("#q").focus(); }
+  if (ev.key === "Escape") clearSelection();
+});
+
+if (total > 400) $("#t-folders").classList.remove("on");
+chips($("#sev-chips"), SEV, state.sev, renderFindings);
+chips($("#conf-chips"), CONF, state.conf, renderFindings);
+renderFindings(); renderFiles(); renderRoutes(); renderPorts(); renderLegend();
+draw();
+const m = location.hash.match(/^#file=(.+)$/);
+if (m && byId[decodeURIComponent(m[1])]) select(decodeURIComponent(m[1]), true);
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what did you get instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: srcsight version
+      placeholder: "srcsight --version"
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Languages and frameworks
+      placeholder: "Python 3.13 + FastAPI, TypeScript + Next.js 15, Docker Compose..."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest set of files that reproduces it
+      description: |
+        A few short files (paths and contents) that trigger the problem. Never paste private code:
+        rename things and keep only what's needed.

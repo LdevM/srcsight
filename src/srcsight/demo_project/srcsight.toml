@@ -1,0 +1,5 @@
+# The demo project is tiny, so the blast-radius rule needs lower limits to show up.
+[thresholds]
+blast_radius_min_files = 4
+blast_radius_min_share = 0.15
+blast_radius_max_findings = 2

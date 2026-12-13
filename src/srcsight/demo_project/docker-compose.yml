@@ -1,0 +1,33 @@
+services:
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://shop:shop@db:5432/shop
+      SECRET_KEY: change-me
+      LEGACY_MODE: "false"
+    depends_on: [db, cache]
+
+  web:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+      - "9229:9229"
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: shop
+    ports:
+      - "5432:5432"
+
+  cache:
+    image: redis:7
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  admin:
+    image: adminer
+    ports:
+      - "3000:8080"
